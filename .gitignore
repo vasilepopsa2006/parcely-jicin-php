@@ -1,0 +1,4 @@
+data/*.zip
+data/*.geojsonl
+config.php
+.DS_Store
