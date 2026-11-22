@@ -20,7 +20,7 @@ DROP TABLE IF EXISTS druhy_pozemku;
 CREATE TABLE druhy_pozemku (
   kod tinyint unsigned NOT NULL,
   nazev varchar(128) NOT NULL,
-  zemedelska_kultura tinyint(1) NOT NULL,
+  zemedelska_kultura tinyint(1) NOT NULL   -- 1 = Ano, 0 = ne,
   PRIMARY KEY (kod)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
