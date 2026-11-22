@@ -14,3 +14,26 @@ PRIMARY KEY (id),
 SPATIAL KEY geom_idx (geom),
 KEY ku_kod_idx (ku_kod)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+DROP TABLE IF EXISTS druhy_pozemku;
+
+CREATE TABLE druhy_pozemku (
+  kod tinyint unsigned NOT NULL,
+  nazev varchar(128) NOT NULL,
+  zemedelska_kultura tinyint(1) NOT NULL,
+  PRIMARY KEY (kod)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+INSERT INTO druhy_pozemku (kod, nazev, zemedelska_kultura) VALUES
+(2,  'Orná půda', 1),
+(3,  'Chmelnice', 1),
+(4,  'Vinice', 1),
+(5,  'Zahrada', 1),
+(6,  'Ovocný sad', 1),
+(7,  'Trvalý travní porost (dříve louka)', 1),
+(8,  'Trvalý travní porost (dříve pastvina - v datech se již nepoužívá)', 1),
+(10, 'Lesní pozemek', 0),
+(11, 'Vodní plocha', 0),
+(13, 'Zastavěná plocha a nádvoří', 0),
+(14, 'Ostatní plocha', 0);
+
