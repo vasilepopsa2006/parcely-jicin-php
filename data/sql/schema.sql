@@ -1,26 +1,11 @@
 DROP TABLE IF EXISTS parcely;
-
-CREATE TABLE parcely (
-id BIGINT UNSIGNED NOT NULL,
-ku_kod INT NOT NULL,
-kmenove_cislo INT NOT NULL,
-pododdeleni INT DEFAULT NULL,
-druh_cislovani INT NOT NULL,
-vymera INT UNSIGNED NOT NULL,
-druh_pozemku INT NOT NULL,
-zpusob_vyuziti INT DEFAULT NULL,
-geom GEOMETRY NOT NULL SRID 4326,
-PRIMARY KEY (id),
-SPATIAL KEY geom_idx (geom),
-KEY ku_kod_idx (ku_kod)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
-
 DROP TABLE IF EXISTS druhy_pozemku;
 
+-- Číselník druhů pozemků (kódy podle ČÚZK)
 CREATE TABLE druhy_pozemku (
-  kod tinyint unsigned NOT NULL,
-  nazev varchar(128) NOT NULL,
-  zemedelska_kultura tinyint(1) NOT NULL   -- 1 = Ano, 0 = ne,
+  kod TINYINT UNSIGNED NOT NULL,
+  nazev VARCHAR(128) NOT NULL,
+  zemedelska_kultura BOOLEAN NOT NULL,
   PRIMARY KEY (kod)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
 
@@ -37,3 +22,22 @@ INSERT INTO druhy_pozemku (kod, nazev, zemedelska_kultura) VALUES
 (13, 'Zastavěná plocha a nádvoří', 0),
 (14, 'Ostatní plocha', 0);
 
+-- Parcely
+CREATE TABLE parcely (
+  id BIGINT UNSIGNED NOT NULL,
+  ku_kod INT NOT NULL,
+  kmenove_cislo INT NOT NULL,
+  pododdeleni INT DEFAULT NULL,
+  druh_cislovani INT NOT NULL,
+  vymera INT UNSIGNED NOT NULL,
+  druh_pozemku TINYINT UNSIGNED NOT NULL,  
+  zpusob_vyuziti INT DEFAULT NULL,
+  geom GEOMETRY NOT NULL SRID 4326,
+  PRIMARY KEY (id),
+  SPATIAL KEY geom_idx (geom),
+  KEY ku_kod_idx (ku_kod),
+  KEY druh_pozemku_idx (druh_pozemku),
+  CONSTRAINT fkey_parcely_druh_pozemku
+    FOREIGN KEY (druh_pozemku) REFERENCES druhy_pozemku (kod)
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
