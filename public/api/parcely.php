@@ -41,7 +41,7 @@ $obdelnik = "POLYGON(($zapad $jih, $vychod $jih, $vychod $sever, $zapad $sever, 
 
 $connect = getDatabase();
 
-$sql = "SELECT p.id, p.kmenove_cislo, p.pododdeleni, p.vymera,
+$sql = "SELECT p.id, p.kmenove_cislo, p.pododdeleni,p.druh_cislovani, p.vymera,
                p.druh_pozemku, d.nazev AS druh_pozemku_nazev,
                d.zemedelska_kultura, ST_AsGeoJSON(p.geom) AS geometrie
         FROM parcely p
