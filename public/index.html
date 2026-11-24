@@ -7,6 +7,7 @@
     <!-- Leaflet styly a knihovna -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+     <!-- CSS -->
     <style>
         html, body {
             margin: 0;
@@ -16,18 +17,40 @@
         #mapa {
             height: 100%;
         }
+
+        #hlaska {
+            position: absolute;          
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%); 
+            z-index: 1000;               
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            font-family: sans-serif;
+            display: none;               
+        }
+
+        #hlaska button {
+            margin-left: 8px;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
-    <div id="mapa">
+<!-- Mapa -->
+<div id="mapa">
+</div>
+ <!-- Hlaška -->
+<div id="hlaska">
+    Pro zobrazení parcel přibližte mapu
+    <button id="priblizit">Přiblížit</button>
+ </div>
+ <!-- JavaScript -->
+<script src="app.js">
 
+</script>
 
-
-    </div>
-
-    <script src="app.js">
-
-        
-    </script>
 </body>
 </html>

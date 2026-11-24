@@ -57,13 +57,26 @@ const vrstvaParcel = L.geoJSON(null, {
 
 // Při malém přiblížení by bylo parcel moc, proto se nenačítají
 const MIN_ZOOM = 15;
+// Hlaška
+const hlaska = document.getElementById('hlaska');
+
+document.getElementById('priblizit').addEventListener('click', () => {
+    mapa.setZoom(MIN_ZOOM);
+});
+
 let posledniPozadavek = 0;
 
 async function nactiParcely() {
     if (mapa.getZoom() < MIN_ZOOM) {
         vrstvaParcel.clearLayers();
+         hlaska.style.display = 'block';
         return;
+    } else {
+
+        hlaska.style.display = 'none';
     }
+
+
 
     // Vrací západ,jih,východ,sever, to co čeká API
     const bbox = mapa.getBounds().toBBoxString();
