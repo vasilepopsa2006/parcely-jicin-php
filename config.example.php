@@ -3,8 +3,8 @@
 
 
 return [
-    'servername'     => '',
-    'port'     => 0000,
+    'servername'     => 'localhost',
+    'port'     => 8889,
     'dbname'   => 'parcely',
     'username'     => '',
     'password' => '',
