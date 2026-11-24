@@ -3,10 +3,10 @@
 
 
 return [
-    'servername'     => '127.0.0.1',
-    'port'     => 8889,
+    'servername'     => '',
+    'port'     => 0000,
     'dbname'   => 'parcely',
-    'username'     => 'root',
-    'password' => 'root',
+    'username'     => '',
+    'password' => '',
 ];
 

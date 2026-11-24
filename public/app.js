@@ -72,7 +72,6 @@ async function nactiParcely() {
          hlaska.style.display = 'block';
         return;
     } else {
-
         hlaska.style.display = 'none';
     }
 
