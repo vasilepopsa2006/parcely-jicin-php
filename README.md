@@ -5,6 +5,13 @@ Po kliknutí na parcelu se zobrazí její údaje (číslo, typ, výměra, druh p
 
 Rozsah je celá obec Jičín, 5 katastrálních území, 16 972 parcel.
 
+## Zdroj dat a licence
+
+Data parcel pochází z Registru územní identifikace, adres a nemovitostí (RÚIAN),
+© [ČÚZK](https://cuzk.gov.cz), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).
+
+Mapový podklad © [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
 ## Předpoklady
 
 Pro spuštění použijte MAMP([https://www.mamp.info/](https://www.mamp.info/)) je to zdarma, pro macOS i Windows.
