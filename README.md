@@ -5,6 +5,10 @@ Po kliknutí na parcelu se zobrazí její údaje (číslo, typ, výměra, druh p
 
 Rozsah je celá obec Jičín, 5 katastrálních území, 16 972 parcel.
 
+![Mapa s parcelami obarvenými podle druhu pozemku](screenshots/mapa.png)
+ 
+![Informace o parcele po kliknutí](screenshots/popup.png)
+
 ## Zdroj dat a licence
 
 Data parcel pochází z Registru územní identifikace, adres a nemovitostí (RÚIAN),
@@ -191,6 +195,9 @@ Použil jsem MySQL, protože s tím mám zkušenosti a MySQL 8 umí spatial (pro
 ### Plynulost a výkon
 - **Načítají se jen parcely ve výřezu mapy**. Funkce `nactiParcely()` v `public/app.js` se spustí po každém posunu nebo přiblížení mapy (událost `moveend`). Zjistí aktuální  výřez mapy (`mapa.getBounds().toBBoxString()`) a pošle ho přes `fetch` do `public/api/parcely.php` jako parametr `bbox`. API z výřezu sestaví obdélník a v MySQL vybere jen parcely, které se s ním překrývají (`ST_Intersects`). Tento dotaz využívá prostorový index na sloupci `geom`, takže databáze neprochází všech 17 000 parcel.
 - **Při malém přiblížení se parcely nenačítají**. Když je zoom menší než `MIN_ZOOM` (15), `nactiParcely()` parcely z mapy smaže a nic nestahuje, protože by jich ve výřezu byly desítky tisíc. Místo toho zobrazí hlášku s tlačítkem „Přiblížit“, které mapu přiblíží na zoom 15 (`mapa.setZoom(MIN_ZOOM)`).
+
+![Hláška s tlačítkem Přiblížit při oddálené mapě](screenshots/priblizit.png)
+
 - **Zahazování starých odpovědí**: při rychlém posouvání mapy může odpověď na starší požadavek přijít později než na novější. `app.js` proto každý požadavek čísluje (`posledniPozadavek`, `cisloPozadavku`) a vykreslí jen odpověď na ten poslední. Jinak by se na mapě mohly objevit parcely z místa, kde uživatel už není.
 - **Pojistka v API**: dotaz v `parcely.php` má limit 5000, takže ani příliš velký výřez nevrátí obrovské množství dat.
 - **Mazání starých parcel**: před vykreslením nových parcel se staré smažou
