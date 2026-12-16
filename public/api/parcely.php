@@ -1,84 +1,71 @@
 <?php
 
+// Parcely pro mapu: ve výřezu (bbox) a podle filtrů
+
 require __DIR__ . '/../../src/db_connect.php';
+require __DIR__ . '/../../src/filtry.php';
+require __DIR__ . '/../../src/odpoved.php';
 
-// Odpověď je vždy JSON 
+const LIMIT_PARCEL = 5000;
 
-header('Content-Type: application/json; charset=utf-8');
+function chybaBbox(): never
+{
+    posliJson(['error' => text(
+        'Neplatný parametr bbox. Očekávám: zapad,jih,vychod,sever',
+        'Invalid parameter bbox. Expected: west,south,east,north'
+    )], 400);
+}
+
+try {
+    [$podminky, $parametry] = sestavFiltry($_GET);
+} catch (InvalidArgumentException $e) {
+    posliJson(['error' => $e->getMessage()], 400); // 400 je to neplatný požadavek
+}
 
 // Načtení a kontrola parametru bbox
+// Vynechat ho jde jen tehdy, když je zadaný aspoň jeden filtr
 
 $bbox = $_GET['bbox'] ?? '';
 
-$casti = explode(',', $bbox);
+if ($bbox !== '' || !$podminky) {
+    $casti = is_string($bbox) ? explode(',', $bbox) : [];
 
-// Musí to být 4 čísla
-
-$jePlatny = count($casti) === 4;
-
-foreach ($casti as $cast) {
-    if (!is_numeric($cast)) {
-        $jePlatny = false;
+    // Musí to být 4 čísla
+    if (count($casti) !== 4 || count(array_filter($casti, 'is_numeric')) !== 4) {
+        chybaBbox();
     }
+
+    // Výřez mapy jako obdélník ve formátu WKT (délka šířka)
+    // 5 bodů dokola, poslední = první, aby byl tvar uzavřený
+
+    [$zapad, $jih, $vychod, $sever] = array_map('floatval', $casti);
+
+    if ($zapad < -180 || $vychod > 180 || $jih < -90 || $sever > 90 || $zapad >= $vychod || $jih >= $sever) {
+        chybaBbox();
+    }
+
+    // ST_Intersects využívá spatial index, takže se nehledá ve všech parcelách
+    $podminky[] = "ST_Intersects(p.geom, ST_GeomFromText(:obdelnik, 4326, 'axis-order=long-lat'))";
+    $parametry['obdelnik'] = "POLYGON(($zapad $jih, $vychod $jih, $vychod $sever, $zapad $sever, $zapad $jih))";
 }
-
-if (!$jePlatny) {
-    http_response_code(400); // 400 je to neplatný požadavek
-    echo json_encode(['error' => 'Neplatný parametr bbox. Očekávám: zapad,jih,vychod,sever'],  JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-// Výřez mapy jako obdélník ve formátu WKT (délka šířka)
-// 5 bodů dokola, poslední = první, aby byl tvar uzavřený
-
-[$zapad, $jih, $vychod, $sever] = array_map('floatval', $casti);
-
-$obdelnik = "POLYGON(($zapad $jih, $vychod $jih, $vychod $sever, $zapad $sever, $zapad $jih))";
 
 // Dotaz do databáze
+// O jednu parcelu víc než limit, aby se poznalo, že se nevešly všechny
 
-// ST_Intersects využívá spatial index, takže se nehledá ve všech parcelách
-
-$connect = getDatabase();
-
-$sql = "SELECT p.id, p.kmenove_cislo, p.pododdeleni,p.druh_cislovani, p.vymera,
-               p.druh_pozemku, d.nazev AS druh_pozemku_nazev,
-               d.zemedelska_kultura, ST_AsGeoJSON(p.geom) AS geometrie
+$sql = 'SELECT ' . SLOUPCE_PARCELY . '
         FROM parcely p
         JOIN druhy_pozemku d ON d.kod = p.druh_pozemku
-                WHERE ST_Intersects(p.geom, ST_GeomFromText(:obdelnik, 4326, 'axis-order=long-lat')) 
-                LIMIT 5000
-        ";
+        ' . sestavWhere($podminky) . '
+        LIMIT ' . (LIMIT_PARCEL + 1);
 
-$dotaz = $connect->prepare($sql);
-$dotaz->execute(['obdelnik' => $obdelnik]);
+$dotaz = getDatabase()->prepare($sql);
+$dotaz->execute($parametry);
 $parcely = $dotaz->fetchAll();
 
-// Převod na GeoJSON FeatureCollection (tenhle formát umí Leaflet)
+$zkraceno = count($parcely) > LIMIT_PARCEL;
 
-$prvky = [];
-
-foreach ($parcely as $parcela) {
-    // Geometrie přijde z MySQL jako text, převede ji na pole
-    $geometrie = json_decode($parcela['geometrie'], true);
-
-    // Z vlastností ji odebere, bude zvlášť v geometry
-    unset($parcela['geometrie']);
-
-    // MySQL vrací 1 nebo 0, ale v JSONu potřebujeme true nebo false
-    $parcela['zemedelska_kultura'] = (bool) $parcela['zemedelska_kultura'];
-
-    $prvky[] = [
-        'type'       => 'Feature',
-        'geometry'   => $geometrie,
-        'properties' => $parcela,
-    ];
-}
-
-echo json_encode(
-[
+posliJson([
     'type'     => 'FeatureCollection',
-    'features' => $prvky,
-], 
-JSON_UNESCAPED_UNICODE);
-
+    'zkraceno' => $zkraceno,
+    'features' => array_map('naFeature', array_slice($parcely, 0, LIMIT_PARCEL)),
+]);
