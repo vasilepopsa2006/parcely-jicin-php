@@ -10,10 +10,10 @@ $cesta = __DIR__ . '/../data/parcely.geojsonl.gz';
 // Pokus se připojit k databázi
 try {
     $connect = getDatabase();
-    echo "Připojeno k databázi" . PHP_EOL;
+    echo "Připojeno k databázi / Connected to the database" . PHP_EOL;
 } catch (PDOException $e) {
     // Když se připojení nepovede, vypíše chybu
-    die("Chyba: " . $e->getMessage() . PHP_EOL);
+    die("Chyba / Error: " . $e->getMessage() . PHP_EOL);
 }
 
 
@@ -34,7 +34,7 @@ $insert = $connect->prepare('
 $soubor = gzopen($cesta, 'r');
 
 if ($soubor === false) {
-    die("Soubor se nepodařilo otevřít: $cesta" . PHP_EOL);
+    die("Soubor se nepodařilo otevřít / Could not open file: $cesta" . PHP_EOL);
 }
 
 $pocet = 0;
@@ -75,10 +75,10 @@ try {
 } catch (PDOException $e) {
     $connect->rollBack();
     gzclose($soubor);
-    die("Chyba při importu (parcela č. " . ($pocet + 1) . "): " . $e->getMessage() . PHP_EOL);
+    die("Chyba při importu / Import error (parcela č. / parcel no. " . ($pocet + 1) . "): " . $e->getMessage() . PHP_EOL);
 }
 
 gzclose($soubor);
 
 // Výpis počtu vložených parcel
-echo "Hotovo. Vloženo parcel: $pocet" . PHP_EOL;
+echo "Hotovo. Vloženo parcel / Done. Parcels imported: $pocet" . PHP_EOL;
