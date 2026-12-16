@@ -1,0 +1,419 @@
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    height: 100%;
+}
+
+body {
+    display: flex;
+    font: 14px/1.4 sans-serif;
+    color: #222;
+}
+
+main {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+#mapa {
+    height: 100%;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* Panel */
+
+#panel {
+    width: 330px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border-right: 1px solid #ccc;
+}
+
+/* Filtry a výsledky se posouvají zvlášť, aby byl počet výsledků pořád vidět */
+#filtry, #vysledky {
+    overflow-y: auto;
+    padding: 16px;
+}
+
+#filtry {
+    flex: 0 1 auto;
+    max-height: 60%;
+}
+
+#vysledky {
+    flex: 1;
+    min-height: 0;
+    border-top: 2px solid #999;
+}
+
+#uzemi {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.hlavicka {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+h1 {
+    flex: 1;
+    margin: 0;
+    font-size: 20px;
+}
+
+.pole, fieldset {
+    display: block;
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+}
+
+.pole span, legend {
+    display: block;
+    margin-bottom: 4px;
+    padding: 0;
+    font-weight: bold;
+}
+
+input[type="search"], input[type="number"], select {
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid #999;
+    border-radius: 4px;
+    background: white;
+    color: inherit;
+    font: inherit;
+}
+
+.rozsah {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.volba {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    cursor: pointer;
+}
+
+.volba input {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+/* Barva druhu pozemku, filtr tak slouží i jako legenda mapy */
+.barva {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 1px solid #333;
+    border-radius: 2px;
+}
+
+button {
+    padding: 7px 12px;
+    border: 1px solid #999;
+    border-radius: 4px;
+    background: white;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background: #f0f0f0;
+}
+
+button:disabled {
+    color: #777;
+    cursor: default;
+}
+
+#zrusit, #dalsi {
+    width: 100%;
+    margin-top: 10px;
+}
+
+button.odkaz {
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0b5cad;
+    text-decoration: underline;
+}
+
+:focus-visible {
+    outline: 2px solid #0b5cad;
+    outline-offset: 1px;
+}
+
+/* Výsledky */
+
+#souhrn {
+    margin: 0 0 10px;
+    font-weight: bold;
+}
+
+#souhrn.chyba {
+    color: #b00020;
+}
+
+.nastroje {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.nastroje .odkaz {
+    margin: 0;
+}
+
+.nastroje select {
+    width: auto;
+}
+
+a {
+    color: #0b5cad;
+}
+
+#seznam {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+#seznam li {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+#seznam li.vybrana {
+    background: #e4effa;
+}
+
+.vysledek {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 8px 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+.vysledek small {
+    display: block;
+    color: #555;
+}
+
+.hvezda {
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    font-size: 20px;
+    line-height: 1;
+    color: #666;
+}
+
+.hvezda[aria-pressed="true"] {
+    color: #b36b00;
+}
+
+.ikona-hvezda {
+    font-size: 18px;
+    line-height: 1;
+    color: #b36b00;
+}
+
+/* Tlačítko v hlavičce, které otevře seznam oblíbených */
+#seznam-oblibenych {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+}
+
+#seznam-oblibenych[aria-pressed="true"] {
+    border-color: #b36b00;
+    background: #fdf1dc;
+}
+
+/* V seznamu oblíbených se filtry schovají a zůstane jen hlavička */
+#panel.oblibene #filtry {
+    flex-shrink: 0;
+    padding-bottom: 2px;
+}
+
+#panel.oblibene #filtry > :not(.hlavicka) {
+    display: none;
+}
+
+#nadpis-oblibenych {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+}
+
+h2 {
+    margin: 0;
+    font-size: 16px;
+}
+
+/* Bílý obrys, aby byla hvězdička vidět na každé barvě parcely */
+.hvezda-mapa {
+    font-size: 22px;
+    line-height: 24px;
+    text-align: center;
+    color: #b36b00;
+    text-shadow: 0 0 2px white, 0 0 2px white, 0 0 3px white, 0 0 4px white;
+}
+
+/* Okénko parcely */
+
+.okenko .hvezda {
+    margin: 4px 0 0 -8px;
+    font-size: 14px;
+}
+
+/* Hláška nad mapou */
+
+#hlaska {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100% - 120px);
+    background: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.jen-mobil {
+    display: none;
+}
+
+/* Na mobilu se přepíná mezi mapou a panelem */
+@media (max-width: 700px) {
+    .jen-mobil {
+        display: block;
+    }
+
+    #panel {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        width: 100%;
+        border: 0;
+    }
+
+    #panel.otevreny {
+        display: flex;
+    }
+
+    /* Menší písmo by na iPhonu po kliknutí do pole přiblížilo stránku */
+    input[type="search"], input[type="number"], select {
+        font-size: 16px;
+    }
+
+    .volba {
+        padding: 7px 0;
+    }
+
+    #otevrit-panel {
+        position: absolute;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+}
+
+/* Tisk parcely: stránka se připraví mimo obrazovku a ukáže se jen na papíře */
+
+#tisk {
+    position: fixed;
+    top: 0;
+    left: -10000px;
+    width: 180mm;
+    background: white;
+    color: black;
+}
+
+#tisk h1 {
+    margin-bottom: 4mm;
+}
+
+#tisk h2 {
+    margin: 4mm 0 1mm;
+    font-size: 14px;
+}
+
+#tisk table {
+    border-collapse: collapse;
+}
+
+#tisk th, #tisk td {
+    padding: 1mm 6mm 1mm 0;
+    text-align: left;
+}
+
+#tisk p {
+    margin: 3mm 0 0;
+    font-size: 11px;
+}
+
+.tisk-mapa {
+    width: 180mm;
+    height: 86mm;
+    break-inside: avoid;
+}
+
+@media print {
+    @page {
+        margin: 12mm 15mm;
+    }
+
+    body.tisk-parcely {
+        display: block;
+        height: auto;
+    }
+
+    body.tisk-parcely > :not(#tisk) {
+        display: none;
+    }
+
+    body.tisk-parcely #tisk {
+        position: static;
+        /* Prohlížeč jinak může při tisku vynechat barvy */
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}

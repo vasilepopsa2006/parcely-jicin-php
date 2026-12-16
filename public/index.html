@@ -1,56 +1,106 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="cs">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parcely</title>
+    <title>Parcely Jičín</title>
     <!-- Leaflet styly a knihovna -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-     <!-- CSS -->
-    <style>
-        html, body {
-            margin: 0;
-            height: 100%;
-        }
-
-        #mapa {
-            height: 100%;
-        }
-
-        #hlaska {
-            position: absolute;          
-            top: 10px;
-            left: 50%;
-            transform: translateX(-50%); 
-            z-index: 1000;               
-            background: white;
-            padding: 8px 12px;
-            border-radius: 6px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-            font-family: sans-serif;
-            display: none;               
-        }
-
-        #hlaska button {
-            margin-left: 8px;
-            cursor: pointer;
-        }
-    </style>
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- Panel s filtry a výsledky -->
+<aside id="panel">
+    <form id="filtry" autocomplete="off">
+        <div class="hlavicka">
+            <h1 data-text="titulek">Parcely Jičín</h1>
+            <button type="button" id="seznam-oblibenych" aria-pressed="false" data-popisek="oblibeneParcely">
+                <span class="ikona-hvezda" aria-hidden="true">★</span>
+                <span data-pocet-oblibenych>0</span>
+            </button>
+            <button type="button" id="jazyk"></button>
+            <button type="button" id="zavrit-panel" class="jen-mobil" data-text="zobrazitMapu">Zobrazit mapu</button>
+        </div>
+
+        <label class="pole">
+            <span data-text="cisloParcely">Číslo parcely</span>
+            <input type="search" name="cislo" maxlength="30" data-placeholder="cisloPriklad">
+        </label>
+
+        <fieldset>
+            <legend data-text="vymeraPole">Výměra (m²)</legend>
+            <div class="rozsah">
+                <input type="number" name="vymera_od" min="0" max="999999999" step="1" data-placeholder="od" data-popisek="vymeraOd">
+                <span>–</span>
+                <input type="number" name="vymera_do" min="0" max="999999999" step="1" data-placeholder="do" data-popisek="vymeraDo">
+            </div>
+        </fieldset>
+
+        <label class="pole">
+            <span data-text="typParcely">Typ parcely</span>
+            <select name="typ">
+                <option value="" data-text="typVsechny">Všechny</option>
+                <option value="1" data-text="typStavebni">Stavební</option>
+                <option value="2" data-text="typPozemkove">Pozemkové</option>
+            </select>
+        </label>
+
+        <fieldset>
+            <legend data-text="druhPozemku">Druh pozemku</legend>
+            <div id="druhy"></div>
+            <button type="button" id="jen-zemedelske" class="odkaz" data-text="vybratZemedelske">Vybrat zemědělské</button>
+        </fieldset>
+
+        <fieldset>
+            <legend data-text="katastralniUzemi">Katastrální území</legend>
+            <div id="uzemi"></div>
+        </fieldset>
+
+        <label class="volba">
+            <input type="checkbox" name="oblibene" value="1">
+            <span class="ikona-hvezda" aria-hidden="true">★</span>
+            <span><span data-text="jenOblibene">Jen oblíbené</span> (<span data-pocet-oblibenych>0</span>)</span>
+        </label>
+
+        <button type="reset" id="zrusit" data-text="zrusitFiltry" disabled>Zrušit filtry</button>
+    </form>
+
+    <!-- Výsledky hledání -->
+    <section id="vysledky">
+        <div id="nadpis-oblibenych" hidden>
+            <h2 data-text="oblibeneParcely">Oblíbené parcely</h2>
+            <button type="button" id="zpet-na-filtry" class="odkaz" data-text="zpetNaFiltry">Zpět na filtry</button>
+        </div>
+        <p id="souhrn" role="status" data-text="nacitam">Načítám…</p>
+        <div class="nastroje">
+            <select id="razeni" data-popisek="razeni">
+                <option value="cislo" data-text="podleCisla">Podle čísla</option>
+                <option value="vymera_desc" data-text="odNejvetsi">Od největší</option>
+                <option value="vymera_asc" data-text="odNejmensi">Od nejmenší</option>
+            </select>
+            <button type="button" id="ukazat-vse" class="odkaz" data-text="ukazatNaMape" hidden>Ukázat na mapě</button>
+            <a id="export" href="api/export.php" download data-text="stahnoutCsv">Stáhnout CSV</a>
+        </div>
+        <ul id="seznam"></ul>
+        <button type="button" id="dalsi" data-text="nacistDalsi" hidden>Načíst další</button>
+    </section>
+</aside>
+
 <!-- Mapa -->
-<div id="mapa">
-</div>
-<!-- Hlaška -->
-<div id="hlaska">
-    Pro zobrazení parcel přibližte mapu
-    <button id="priblizit">Přiblížit</button>
- </div>
- <!-- JavaScript -->
-<script src="app.js">
+<main>
+    <div id="mapa"></div>
+    <button type="button" id="otevrit-panel" class="jen-mobil" data-text="filtryAHledani">Filtry a hledání</button>
+    <!-- Hlaška -->
+    <div id="hlaska" role="status" hidden>
+        <span id="hlaska-text"></span>
+        <button type="button" id="priblizit" data-text="priblizit">Přiblížit</button>
+    </div>
+</main>
 
-</script>
-
+<!-- JavaScript -->
+<script src="texty.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
