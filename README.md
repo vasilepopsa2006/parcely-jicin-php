@@ -1,238 +1,280 @@
-# Parcely Jičín
+# Jičín land parcels
 
-Je to webová aplikace, která zobrazuje katastrální parcely obce Jičín na mapě.
-Po kliknutí na parcelu se zobrazí její údaje (číslo, typ, výměra, druh pozemku, zemědělská kultura).
+**English** | [Česky](README.cs.md)
 
-Rozsah je celá obec Jičín, 5 katastrálních území, 16 972 parcel.
+This is a map where you can look through all the cadastral parcels of the municipality of Jičín (Czech Republic), find the one you are after,
+and save or print it. There are 16,972 of them in 5 cadastral areas.
 
-![Mapa s parcelami obarvenými podle druhu pozemku](screenshots/mapa.png)
- 
-![Informace o parcele po kliknutí](screenshots/popup.png)
+I built it as an assignment, and it was my first time working with geodata. It is written in PHP 8 and JavaScript,
+the data is in MySQL 8 and the map is drawn by the Leaflet library. How I went about it and what I ran into is in the [Notes](#notes) below.
 
-## Zdroj dat a licence
+![Map with filters, results and the details of a selected parcel](screenshots/prehled-en.png)
 
-Data parcel pochází z Registru územní identifikace, adres a nemovitostí (RÚIAN),
-© [ČÚZK](https://cuzk.gov.cz), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).
+## Features
 
-Mapový podklad © [OpenStreetMap](https://www.openstreetmap.org/copyright).
+- **Map** with parcels coloured by land type. Click a parcel to see its details.
+- **Filters** by area, parcel type, land type and cadastral area. They can be combined freely.
+- **Search by number**: `1854` finds all its subdivisions, `1854/42` a specific number, `st. 55` building parcels only.
+- **Results list** with the count, total area and sorting. Clicking a result shows the parcel on the map.
+- **Favourites**: parcels marked with a star in the list and on the map. The star button at the top opens a list of them.
+- **Printing** of one A4 page with the details, an aerial photo and a map. It can also be saved as a PDF.
+- **Czech and English**, following the browser language on the first visit.
 
-## Předpoklady
+![Printed page with the details and pictures of a parcel](screenshots/tisk-en.png)
 
-Pro spuštění použijte MAMP([https://www.mamp.info/](https://www.mamp.info/)) je to zdarma, pro macOS i Windows.
-Obsahuje vše potřebné najednou (PHP 8 i MySQL 8), takže není nutné nic dalšího stahovat ani instalovat zvlášť. Aplikace je na MAMPu vyzkoušená.
+## Getting started
 
-Výchozí přístup k databázi v MAMPu (už je předvyplněný v `config.example.php`): uživatel `root`, heslo `root`.
+You need [MAMP](https://www.mamp.info/) (free, macOS and Windows) and a browser with an internet connection.
+MAMP includes PHP 8 and MySQL 8, so nothing else has to be installed.
 
-Dále je potřeba moderní prohlížeč (Chrome, Firefox) s připojením k internetu
-(mapový podklad a knihovna Leaflet se načítají z internetu).
+> Do not use XAMPP. Instead of MySQL it uses MariaDB, which does not support some of the spatial features
+> this application relies on (e.g. the `axis-order` option of `ST_GeomFromText`).
 
-> Nepoužívejte XAMPP Místo MySQL obsahuje databázi MariaDB, která
-> nepodporuje některé prostorové funkce, na kterých aplikace stojí
-> (např. parametr `axis-order` u funkce `ST_GeomFromText`).
-> Vyhledávání parcel podle výřezu mapy by s ním nefungovalo.
+1. **Start MAMP** and click Start.
 
-## Spuštění
+2. **Create the database** in phpMyAdmin (in MAMP: WebStart → Tools → phpMyAdmin):
+   - New → name `parcely`, collation `utf8mb4_czech_ci`
+   - in the `parcely` database → Import tab → file `sql/schema.sql` → Import
 
-1. Spusťte MAMP a klikněte na Start.
+3. **Set up the connection**: create `config.php` in the project folder with this content
+   (these are MAMP's default credentials):
+   ```php
+   <?php
 
-2. Vytvořte databázi v phpMyAdminu (v MAMPu: WebStart → Tools → phpMyAdmin)
-   - New → name `parcely`, Collation `utf8mb4_czech_ci`.
-   - V databázi `parcely` → záložka Import → vyberte soubor `sql/schema.sql` → Import
-
-3. Nastavte připojení: zkopírujte `config.example.php` jako `config.php`.
-   Pokud máte v MAMPu jiný port MySQL (MAMP → Preferences → Ports),upravte ho v `config.php`.
-
-4. Naimportujte parcely do databáze.
-   Import se spouští v příkazové řádce pomocí PHP, které je součástí MAMPu.
-   MAMP MUSÍ běžet.
-
-   **macOS**
-
-   1. Otevřete aplikaci Terminál (`⌘ + mezerník`, napište „Terminál“, Enter).
-   2. Zjistěte, jakou verzi PHP máte v MAMPu:
-      ```bash
-      ls /Applications/MAMP/bin/php/
-      ```
-      Vypíše se seznam složek, např. `php8.2.20  php8.3.30`. Zapamatujte si
-      název s verzí 8.3 nebo novější.
-
-   3. Přejděte do složky projektu (cestu upravte podle toho, kam jste projekt uložili):
-      ```bash
-      cd ~/Documents/parcely-jicin
-      ```
-   4. Spusťte import. Celý příkaz napište na jeden řádek a místo `php8.3x`
-      použijte název z bodu 2:
-      ```bash
-      /Applications/MAMP/bin/php/php8.3.x/bin/php scripts/import.php
-      ```
-
-   **Windows**
-
-   1. V Průzkumníku otevřete složku `C:\MAMP\bin\php` a podívejte se, jak se jmenuje
-      složka s PHP 8.3 nebo novějším (např. `php8.3.30`).
-   2. Otevřete Příkazový řádek (Start → napište `cmd` → Enter).
-   3. Přejděte do složky projektu (cestu upravte podle sebe):
-      ```
-      cd C:\Users\VaseJmeno\Documents\parcely-jicin
-      ```
-   4. Spusťte import. Místo `php8.3.30` použijte název z bodu 1:
-      ```
-      C:\MAMP\bin\php\php8.3.30\php.exe scripts\import.php
-      ```
-
-   Výsledek: po několika sekundách se vypíše:
+   return [
+       'host'     => '127.0.0.1',
+       'port'     => 8889,
+       'dbname'   => 'parcely',
+       'user'     => 'root',
+       'password' => 'root',
+   ];
    ```
-   Připojeno k databázi.
-   Hotovo. Vloženo parcel: 16972
+   If your MAMP uses a different MySQL port (Preferences → Ports), change it here.
+
+4. **Import the parcels.** MAMP must be running. Open Terminal (Command Prompt on Windows), go to the project folder
+   and run the import with the PHP that comes with MAMP. Replace `php8.3.30` with the version you have
+   in `/Applications/MAMP/bin/php/` (on Windows `C:\MAMP\bin\php`), 8.3 or newer.
+
+   macOS:
+   ```bash
+   /Applications/MAMP/bin/php/php8.3.30/bin/php scripts/import.php
    ```
-   Import lze kdykoli spustit znovu. Tabulka se nejdřív vyprázdní, takže nevzniknou duplicity.
+   Windows:
+   ```
+   C:\MAMP\bin\php\php8.3.30\php.exe scripts\import.php
+   ```
+   After a few seconds it prints:
+   ```
+   Připojeno k databázi / Connected to the database
+   Hotovo. Vloženo parcel / Done. Parcels imported: 16972
+   ```
+   The import can be run again at any time without creating duplicates.
 
-5. Nastavte webový kořen: v MAMPu → Preferences → Server → Document Root
-   nastavte na složku `public` tohoto projektu a restartujte servery.
+5. **Set the web root**: MAMP → Preferences → Server → Document Root → the `public` folder of this project.
+   Then restart the servers.
 
-6. Otevřete v prohlížeči http://localhost:8888
-   (na Windows může být MAMP na portu 80, pak stačí http://localhost).
+6. **Open** http://localhost:8888 (on Windows http://localhost may be enough).
 
-## Struktura projektu
+## Project structure
 
-```
-data/       zdrojová data parcel (parcely.geojsonl.gz), ze kterých se plní databáze
-public/     vše, co je dostupné z prohlížeče (kořen webu)
-  index.html  stránka s mapou
-  app.js      logika mapy: načítání parcel, barvy podle druhu pozemku, okénko po kliknutí
+| Folder | Contents |
+|---|---|
+| `public/` | the only folder accessible from the browser: the page (`index.html`, `style.css`), logic (`app.js`) and texts in both languages (`texty.js`) |
+| `public/api/` | `parcely.php` (parcels for the map), `hledat.php` (results list), `ciselniky.php` (filter options) |
+| `src/` | shared code: `db_connect.php` (database), `filtry.php` (filters), `odpoved.php` (API responses), `ciselniky.php` (names), `jazyk.php` (language) |
+| `scripts/` | `import.php`, imports parcels into the database |
+| `sql/` | `schema.sql`, the parcel table and the list of land types |
+| `data/` | source parcel data |
 
-  api/
-    parcely.php  API, které vrací parcely ve výřezu mapy
-scripts/    import.php: je to jednorázový import parcel do databáze
-sql/        schema.sql: vytvoří tabulku parcel a číselník
-src/        db_connect.php: připojení k databázi (používá import i API)
-config.example.php  vzor konfigurace (zkopírovat jako config.php)
-```
+The configuration with the password, the scripts and the shared code are outside `public/`, so nobody can open them from the web.
+File names, code comments and API parameter names are in Czech.
 
-Do webu (`public/`) jsem dal jen to, co musí být dostupné z prohlížeče.
-Konfigurace s heslem k databázi, skripty a zdrojový kód jsou mimo, takže je nikdo zvenku nemůže otevřít.
+## Data sources and licence
+
+- **Parcels**: Czech Register of Territorial Identification, Addresses and Real Estate (RÚIAN), © [ČÚZK](https://cuzk.gov.cz), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- **Aerial photos in printouts**: © [ČÚZK](https://cuzk.gov.cz), loaded live from their orthophoto service
+- **Base map**: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 
 ## API
 
-### `GET /api/parcely.php?bbox=zapad,jih,vychod,sever`
+Every endpoint accepts `lang=en`, which returns land type names and errors in English. Otherwise the response is in Czech.
 
-Vrátí parcely, které leží (i částečně) ve výřezu mapy.
+### `GET /api/parcely.php?bbox=west,south,east,north`
 
-- `bbox`: 4 čísla oddělená čárkou, souřadnice WGS84 v pořadí
-  západ (min. délka), jih (min. šířka), východ (max. délka), sever (max. šířka)
-- odpověď: GeoJSON `FeatureCollection`, nejvýše 5 000 parcel
+Returns the parcels that lie (even partly) in the visible part of the map.
 
-Příklad:
+- `bbox`: 4 comma-separated numbers, WGS84 coordinates in the order
+  west (min. longitude), south (min. latitude), east (max. longitude), north (max. latitude)
+- filters can be added (see below). With at least one filter, `bbox` can be left out and the whole municipality is searched
+- response: a GeoJSON `FeatureCollection` with at most 5,000 parcels. If not all of them fit, `zkraceno` (truncated) is `true`
+
+Example:
 ```
-/api/parcely.php?bbox=15.35,50.43,15.36,50.44
+/api/parcely.php?bbox=15.35,50.43,15.36,50.44&lang=en
 ```
 
-Vlastnosti každé parcely (`properties`):
+Properties of each parcel (`properties`):
 
-| Klíč | Význam |
+| Key | Meaning |
 |---|---|
-| `id` | identifikátor parcely v katastru |
-| `kmenove_cislo`, `pododdeleni` | číslo parcely (např. 1854/42) |
-| `druh_cislovani` | 1 = stavební parcela („st.“), 2 = pozemková |
-| `vymera` | výměra v m² |
-| `druh_pozemku`, `druh_pozemku_nazev` | kód a název druhu pozemku |
-| `zemedelska_kultura` | `true` / `false` |
+| `id` | parcel identifier in the cadastre |
+| `ku_kod`, `ku_nazev` | code and name of the cadastral area |
+| `kmenove_cislo`, `pododdeleni` | parcel number and its subdivision (e.g. 1854/42) |
+| `druh_cislovani` | 1 = building parcel ("st."), 2 = land parcel |
+| `vymera` | area in m² |
+| `druh_pozemku`, `druh_pozemku_nazev` | code and name of the land type |
+| `zemedelska_kultura` | agricultural land, `true` / `false` |
 
-Při neplatném parametru `bbox` vrátí HTTP 400:
+An invalid `bbox` returns HTTP 400:
 ```json
-{"error": "Neplatný parametr bbox. Očekávám: zapad,jih,vychod,sever"}
+{"error": "Invalid parameter bbox. Expected: west,south,east,north"}
 ```
 
-## Přegenerování dat (volitelné)
+### Filters
 
-Pro spuštění aplikace není potřeba, data jsou v repozitáři
-(`data/parcely.geojsonl.gz`). Tento postup slouží jen k jejich aktualizaci.
+`parcely.php` and `hledat.php` accept the same filters. All are optional and apply together:
 
-Potřebujete nástroj GDAL (příkaz `ogr2ogr`): na macOS `brew install gdal`,
-na Windows např. přes [OSGeo4W](https://trac.osgeo.org/osgeo4w/) nebo QGIS.
+| Parameter | Meaning |
+|---|---|
+| `cislo` | parcel number: `1854`, `1854/42`, `st. 55` |
+| `vymera_od`, `vymera_do` | minimum and maximum area in m² (inclusive) |
+| `typ` | 1 = building parcel, 2 = land parcel |
+| `druh` | comma-separated land type codes, e.g. `2,7` |
+| `ku` | comma-separated cadastral area codes |
+| `id` | comma-separated parcel ids (at most 500) |
 
-1. Stáhněte aktuální soubor obce Jičín z RÚIAN
-   ([vdp.cuzk.gov.cz](https://vdp.cuzk.gov.cz) → Výměnný formát → obec Jičín (572659)
-   úplná kopie, kompletní datová sada, originální hranice). Datum v názvu souboru odpovídá poslednímu měsíčnímu vydání:
+Land type codes: 2 arable land, 3 hop garden, 4 vineyard, 5 garden, 6 orchard, 7 and 8 permanent grassland,
+10 forest land, 11 water area, 13 built-up area and courtyard, 14 other area.
+
+An invalid filter returns HTTP 400 with a description in `error`.
+
+### `GET /api/hledat.php`
+
+Searches the whole municipality and returns 50 parcels per page. Besides the filters it accepts:
+
+- `razeni` (sorting): `cislo` (by number, default), `vymera_desc` (largest first), `vymera_asc` (smallest first)
+- `strana`: page number, starting at 1
+
+The response is a `FeatureCollection` with these extra keys: `celkem` (total count), `vymera_celkem` (total area in m²),
+`strana` (page) and `dalsi_strana` (whether there is a next page).
+
+Example, agricultural land over 2 ha, largest first:
+```
+/api/hledat.php?druh=2,5,6,7&vymera_od=20000&razeni=vymera_desc&lang=en
+```
+
+### `GET /api/ciselniky.php`
+
+Cadastral areas and land types for the filters.
+
+## Regenerating the data (optional)
+
+This is not needed to run the application, the data is in the repository
+(`data/parcely.geojsonl.gz`). These steps are only for updating it.
+
+You need the GDAL tool (the `ogr2ogr` command): `brew install gdal` on macOS,
+or e.g. [OSGeo4W](https://trac.osgeo.org/osgeo4w/) or QGIS on Windows.
+
+1. Download the current file for the municipality of Jičín from RÚIAN
+   ([vdp.cuzk.gov.cz](https://vdp.cuzk.gov.cz) → Výměnný formát (exchange format) → municipality Jičín (572659),
+   full copy, complete data set, original boundaries). The date in the file name is that of the latest monthly release:
    ```bash
    curl -L -o data/OB_572659_UKSH.xml.zip "https://vdp.cuzk.gov.cz/vymenny_format/soucasna/20261031_OB_572659_UKSH.xml.zip"
    ```
-2. Převeďte parcely do GeoJSONSeq a přepočítejte souřadnice z S-JTSK na WGS84:
+2. Convert the parcels to GeoJSONSeq and transform the coordinates from S-JTSK to WGS84:
    ```bash
    ogr2ogr -f GeoJSONSeq data/parcely.geojsonl \
      /vsizip/data/OB_572659_UKSH.xml.zip Parcely \
      -select "Id,KmenoveCislo,PododdeleniCisla,DruhCislovaniKod,VymeraParcely,DruhPozemkuKod,ZpusobyVyuzitiPozemku,KatastralniUzemiKod,OriginalniHranice" \
      -t_srs EPSG:4326
    ```
-3. Zkomprimujte a spusťte znovu import:
+3. Compress the file and run the import again:
    ```bash
    gzip -kf data/parcely.geojsonl
    ```
 
-## Zápisník
+## Notes
 
-### Zdroj dat
-Nejdřív jsem zkoušel data INSPIRE CPX od ČÚZK. Stahují se po katastrálních územích a souřadnice už jsou v ETRS89. Při průzkumu dat (`ogrinfo`) jsem ale zjistil, že neobsahují druh pozemku (orná půda, les, zahrada, atd.). Je tam jen způsob využití, a to jen u zhruba čtvrtiny parcel. Pro firmu, která vykupuje pozemky, je druh pozemku jeden z nejdůležitějších údajů.
+### Data source
+I first tried the INSPIRE CPX data from ČÚZK. It is downloaded by cadastral area and its coordinates are already in ETRS89. While exploring the data (`ogrinfo`), however, I found that it does not contain the land type (arable land, forest, garden, etc.). It only has the land use, and only for about a quarter of the parcels. For a company that buys land, the land type is one of the most important pieces of information.
 
-Proto jsem šel na RÚIAN (výměnný formát VFR). Obsahuje druh pozemku,
-výměru, druh číslování (stavební/pozemková parcela). Stahuje se po obcích a souřadnice jsou v S-JTSK, takže je bylo potřeba přepočítat na WGS84 (to udělal `ogr2ogr`).
+So I went with RÚIAN (the VFR exchange format). It contains the land type,
+the area and the numbering type (building/land parcel). It is downloaded by municipality and its coordinates are in S-JTSK, so they had to be converted to WGS84 (done by `ogr2ogr`).
 
-### Data předem vs. live
-Rozhodl jsem se data stáhnout předem. Aplikace je tak rychlejší a nezávisí na dostupnosti a rychlosti serverů ČÚZK. V reálném projektu bych zvážil dvě možnosti, aby byla data vždy aktuální:
+### Data in advance vs. live
+I decided to download the data in advance. The application is faster that way and does not depend on the availability and speed of the ČÚZK servers. In a real project I would consider two ways to keep the data up to date:
 
-- pravidelná automatická aktualizace: skript, který jednou měsíčně (kdy ČÚZK vydává nový soubor) stáhne data a znovu spustí import,
-- načítání dat live přímo ze služeb ČÚZK (např. WFS služba
-  `services.cuzk.cz`): data by byla vždy aktuální, ale aplikace by byla pomalejší, závislá na dostupnosti serverů ČÚZK a omezená jejich limity (služba vrací jen omezený počet parcel na jeden požadavek).
+- a regular automatic update: a script that downloads the data once a month (when ČÚZK releases a new file) and runs the import again,
+- loading the data live from ČÚZK services (e.g. the WFS service
+  `services.cuzk.cz`): the data would always be current, but the application would be slower, dependent on the ČÚZK servers and bound by their limits (the service returns only a limited number of parcels per request).
 
-### Databáze (MySQL)
-Použil jsem MySQL, protože s tím mám zkušenosti a MySQL 8 umí spatial (prostorová) data i spatial index, což pro tuto úlohu stačí.
+### Database (MySQL)
+I used MySQL because I have experience with it and MySQL 8 supports spatial data and spatial indexes, which is enough for this task.
 
-- Sloupec s geometrií musí mít `SRID 4326` a `NOT NULL`, jinak MySQL prostorový index nepoužije.
-- Názvy druhů pozemků jsou v samostatné tabulce `druhy_pozemku` (číselník podle ČÚZK). Parcely na ni odkazují cizím klíčem, takže do databáze nejde uložit kód druhu pozemku, který v číselníku neexistuje.
-- Pro dva druhy číslování (stavební / pozemková) jsem číselník nezakládal,
-  překlad řeší app.js.
+- The geometry column must have `SRID 4326` and be `NOT NULL`, otherwise MySQL does not use the spatial index.
+- Land type names are in a separate table, `druhy_pozemku` (following the ČÚZK code list). Parcels reference it with a foreign key, so a land type code that is not in the list cannot be stored.
+- I did not create a table for the two numbering types (building / land),
+  `public/texty.js` handles the translation.
 
-### Plynulost a výkon
-- **Načítají se jen parcely ve výřezu mapy**. Funkce `nactiParcely()` v `public/app.js` se spustí po každém posunu nebo přiblížení mapy (událost `moveend`). Zjistí aktuální  výřez mapy (`mapa.getBounds().toBBoxString()`) a pošle ho přes `fetch` do `public/api/parcely.php` jako parametr `bbox`. API z výřezu sestaví obdélník a v MySQL vybere jen parcely, které se s ním překrývají (`ST_Intersects`). Tento dotaz využívá prostorový index na sloupci `geom`, takže databáze neprochází všech 17 000 parcel.
-- **Při malém přiblížení se parcely nenačítají**. Když je zoom menší než `MIN_ZOOM` (15), `nactiParcely()` parcely z mapy smaže a nic nestahuje, protože by jich ve výřezu byly desítky tisíc. Místo toho zobrazí hlášku s tlačítkem „Přiblížit“, které mapu přiblíží na zoom 15 (`mapa.setZoom(MIN_ZOOM)`).
+### What I added and why
+I enjoy UX, so I did not want to stop at a map you can only click on. I tried to look at it as someone who is really searching for land.
 
-![Hláška s tlačítkem Přiblížit při oddálené mapě](screenshots/priblizit.png)
+| Before | After |
+|---|---|
+| ![The original map without filters](screenshots/older.png) | ![The map with filters, results and favourites](screenshots/prehled-en.png) |
 
-- **Zahazování starých odpovědí**: při rychlém posouvání mapy může odpověď na starší požadavek přijít později než na novější. `app.js` proto každý požadavek čísluje (`posledniPozadavek`, `cisloPozadavku`) a vykreslí jen odpověď na ten poslední. Jinak by se na mapě mohly objevit parcely z místa, kde uživatel už není.
-- **Pojistka v API**: dotaz v `parcely.php` má limit 5000, takže ani příliš velký výřez nevrátí obrovské množství dat.
-- **Mazání starých parcel**: před vykreslením nových parcel se staré smažou
-  (`vrstvaParcel.clearLayers()`), aby se při posouvání mapy nehromadily.
-- **Rychlý import:** `scripts/import.php` vkládá všech 16 972 parcel v jedné transakci (`beginTransaction` / `commit`), takže trvá několik sekund místo minut. Soubor `parcely.geojsonl.gz` čte řádek po řádku (`gzgets`), takže v paměti je vždy jen jedna parcela.
+That person usually knows what they want, say arable land over 2 hectares. Clicking through parcels one by one would be boring, which is why there are filters and search by number. Land types have the same colours in the filter as on the map, so the map does not need a separate legend. The filter rules are in one place only (`src/filtry.php`), so that the map and the list never disagree.
 
-### Rozsah
-Aplikace pokrývá celou obec Jičín, všech 5 katastrálních území (16 972 parcel). Povinné minimum (Jičín + 3 další katastrální území) je tím
-splněné jedním souborem z RÚIAN.
+Once they find something interesting, they will want to come back to it. That is what favourites are for. They are stored only in the browser: nobody has to sign up, but you will not see them on another computer. That seemed like a good compromise here.
 
-Celý okres jsem nepokryl kvůli času. Postup by byl stejný: stáhnout soubory
-dalších obcí okresu a spustit stejný převod a import. Díky načítání jen
-viditelného výřezu by aplikace zůstala plynulá i s větším množstvím dat.
+A parcel can also be printed or saved as a PDF, for example when you want to show it to someone. Besides the map, the page has an aerial photo, because a coloured shape on a map does not tell you whether there is a meadow or a car park. The photos are downloaded live from ČÚZK, so printing does not work without the internet.
 
-### Co mě překvapilo
-- **Práce s geodaty pro mě byla nová.** Nejvíc mě překvapilo,
-   že stejné   místo lze zapsat v různých souřadnicových systémech. 
-   Data z RÚIAN jsou v českém systému S-JTSK (souřadnice v metrech, 
-   např. `-673625, -1018025`), kdežto webové mapy používají WGS84(zeměpisná délka a šířka, např. `15.35, 50.43`). Při převodu dat 
-   jsem proto souřadnice přepočítal příkazem `ogr2ogr -t_srs EPSG:4326`.
-- **Formáty** GML, GeoJSON a WKT a prostorové dotazy v databázi.
-- **Pořadí souřadnic**: GeoJSON používá délka, šířka, Leaflet šířka, délka
-  a MySQL u SRID 4326 čte WKT standardně jako šířka, délka. Proto je v dotazu `axis-order=long-lat`.
-- **Rozdíl mezi obcí a katastrálním územím**, RÚIAN se stahuje po obcích,
-  INSPIRE po katastrálních územích.
-- **V datech INSPIRE** byl způsob využití uložený jako odkaz (`xlink:href`) a GDAL ho bez speciální volby nečetl.
-- **GDAL nainstalovaný přes Homebrew neobsahuje ovladač pro MySQL**. Proto jsem GDAL použil jen na převod do GeoJSONu a import do databáze napsal v PHP.
-- **MySQL nedovolíl mi změnit SRID sloupce**, na kterém už je prostorový index.
-- **Zkouše jsem zobrazit katastrální mapu z WMS ČÚZK**, ale vizuálně se tloukla s barevnými parcelami, tak jsem ji nepoužil.
+And because not everyone speaks Czech, the application can be switched to English without losing the filters or the map position. The page texts are in `public/texty.js` and the API translates the land types.
 
-### Co bych s víc časem udělal jinak
-- Já bych pokryl celý okres Jičín,
-- přidal možnost ukládat vybrané pozemky do oblíbených,
-- vyhledávání parcely podle čísla
+The map and REST API was done by myself and Claude helped me with those additions, and I taught myself new things along the way, so it's a win-win for me.
 
-## Čas
-Úloha mi zabrala zhruba 11 hodin. Nejvíc času padlo na přípravu prostředí
-(měl jsem problémy s Homebrew a GDAL) a na průzkum dat ČÚZK, protože s geodaty jsem předtím nepracoval.
+### Smoothness and performance
+- **Only parcels in the visible part of the map are loaded.** The `nactiParcely()` function in `public/app.js` runs after every move or zoom of the map (the `moveend` event). It gets the visible area (`mapa.getBounds().toBBoxString()`) and sends it with `fetch` to `public/api/parcely.php` as the `bbox` parameter. The API builds a rectangle from it and selects only the parcels that overlap it (`ST_Intersects`). The query uses the spatial index on the `geom` column, so the database does not go through all 17,000 parcels.
+- **Parcels are not loaded when zoomed out.** When the zoom is below `MIN_ZOOM` (15), `nactiParcely()` removes the parcels from the map and downloads nothing, because there would be too many of them in view. The exception is filters that match at most 2,000 parcels, which are then all shown at once. Otherwise a message with a "Zoom in" button appears, which zooms the map to level 15 (`mapa.setZoom(MIN_ZOOM)`).
+
+![Message with a zoom-in button when the map is zoomed out](screenshots/priblizit-en.png)
+
+- **Old responses are discarded**: when the map is moved quickly, the response to an older request can arrive later than the response to a newer one. `app.js` therefore numbers the requests (`posledniPozadavek`, `cisloPozadavku`) and draws only the response to the latest one. Otherwise parcels from a place the user has already left could appear on the map.
+- **Safety limit in the API**: the query in `parcely.php` is limited to 5,000 parcels, so even a very large area does not return a huge amount of data.
+- **Old parcels are removed**: before new parcels are drawn, the old ones are cleared
+  (`vrstvaParcel.clearLayers()`), so they do not pile up as the map moves.
+- **Fast import**: `scripts/import.php` inserts all 16,972 parcels in one transaction (`beginTransaction` / `commit`), so it takes a few seconds instead of minutes. It reads `parcely.geojsonl.gz` line by line (`gzgets`), so only one parcel is in memory at a time.
+
+### Scope
+The application covers the whole municipality of Jičín, all 5 cadastral areas (16,972 parcels). A single RÚIAN file therefore meets
+the required minimum (Jičín + 3 other cadastral areas).
+
+I did not cover the whole district because of time. The process would be the same: download the files
+of the other municipalities and run the same conversion and import. Because only the
+visible area is loaded, the application would stay smooth even with much more data.
+
+### What surprised me
+- **Working with geodata was new to me.** What surprised me most was
+  that the same place can be written in different coordinate systems.
+  RÚIAN data uses the Czech S-JTSK system (coordinates in metres,
+  e.g. `-673625, -1018025`), while web maps use WGS84 (longitude and latitude, e.g. `15.35, 50.43`). I therefore
+  transformed the coordinates during the conversion with `ogr2ogr -t_srs EPSG:4326`.
+- **The formats** GML, GeoJSON and WKT, and spatial queries in the database.
+- **Coordinate order**: GeoJSON uses longitude, latitude, Leaflet latitude, longitude,
+  and MySQL with SRID 4326 reads WKT as latitude, longitude by default. That is why the query contains `axis-order=long-lat`.
+- **The difference between a municipality and a cadastral area**: RÚIAN is downloaded by municipality,
+  INSPIRE by cadastral area.
+- **In the INSPIRE data**, the land use was stored as a link (`xlink:href`) and GDAL did not read it without a special option.
+- **GDAL installed with Homebrew does not include the MySQL driver.** So I used GDAL only for the conversion to GeoJSON and wrote the database import in PHP.
+- **MySQL did not let me change the SRID of a column** that already had a spatial index.
+- **I tried showing the cadastral map from the ČÚZK WMS**, but it clashed visually with the coloured parcels, so I did not use it.
+- **The parcel popup kept closing by itself** when I clicked near the edge of the map. The map moved, the parcels loaded again and the popup disappeared with them. Attaching it to the map instead of the parcel fixed it.
+
+### What I would do with more time
+- I would cover the whole Jičín district.
+
+## Time
+The original task took me about 11 hours. Most of the time went into setting up the environment
+(I had problems with Homebrew and GDAL) and exploring the ČÚZK data, because I had not worked with geodata before.
+
+The filters, search, favourites, printing, English version and other improvements were added later.
