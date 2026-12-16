@@ -2,7 +2,7 @@
 
 [English](README.md) | **Česky**
 
-Mapa, na které si můžete prohlédnout všechny katastrální parcely obce Jičín, najít mezi nimi tu, kterou hledáte,
+Je to mapa, na které si můžete prohlédnout všechny katastrální parcely obce Jičín, najít mezi nimi tu, kterou hledáte,
 uložit si ji nebo vytisknout. Je jich 16 972 v 5 katastrálních územích.
 
 Aplikace vznikla jako úloha, při které jsem poprvé pracoval s geodaty. Je napsaná v PHP 8 a JavaScriptu,
@@ -226,7 +226,7 @@ Parcelu jde taky vytisknout nebo uložit jako PDF, třeba když ji chcete někom
 
 A protože ne každý umí česky, jde aplikace přepnout do angličtiny. Filtry ani poloha mapy se přitom neztratí. Texty stránky jsou v `public/texty.js`, druhy pozemků překládá API.
 
-S těmito funkcemi mi pomáhal Claude (AI asistent).
+Mapu a REST API jsem vytvořil já sám, Claude mi pomohl s těmi doplňky a cestou jsem se naučil nové věci, takže je to pro mě oboustranně výhodné.
 
 ### Plynulost a výkon
 - **Načítají se jen parcely ve výřezu mapy**. Funkce `nactiParcely()` v `public/app.js` se spustí po každém posunu nebo přiblížení mapy (událost `moveend`). Zjistí aktuální výřez mapy (`mapa.getBounds().toBBoxString()`) a pošle ho přes `fetch` do `public/api/parcely.php` jako parametr `bbox`. API z výřezu sestaví obdélník a v MySQL vybere jen parcely, které se s ním překrývají (`ST_Intersects`). Tento dotaz využívá prostorový index na sloupci `geom`, takže databáze neprochází všech 17 000 parcel.
